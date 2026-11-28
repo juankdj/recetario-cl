@@ -18,14 +18,16 @@ Para probar desde el celular en la misma red Wi-Fi: `npm run dev` y abre `http:/
 
 ## Desplegar
 
-1. **Frontend**: cualquier hosting estático (Vercel, Netlify, Cloudflare Pages). `npm run build` → carpeta `dist/`.
-2. **Proxy de precios (Supabase)**:
+**Vercel (recomendado, todo en uno):** importa el repositorio en vercel.com → *Add New → Project*. Vercel detecta Vite, publica la app y la función `api/super-search.ts` (Edge, región São Paulo) en el mismo dominio, así que no hay que configurar nada. Cada push a `main` vuelve a publicar.
+
+**Alternativa con Supabase para el proxy de precios:**
+
    ```bash
    npm run sync:edge                       # copia shared/supermarkets a supabase/functions/_shared
    supabase functions deploy super-search --no-verify-jwt
    ```
    Luego define `VITE_PRICE_API=https://TU-PROYECTO.supabase.co/functions/v1/super-search` al compilar, o pégala en *Ajustes → URL del servidor de precios*.
-3. **Base de datos (opcional, sincronización)**: `supabase db push` aplica `supabase/migrations/0001_init.sql`.
+**Base de datos (opcional, sincronización)**: `supabase db push` aplica `supabase/migrations/0001_init.sql`.
 
 ## Estructura
 
