@@ -54,8 +54,17 @@ export function PriceComparison({ lines }: { lines: ShoppingLine[] }) {
             return (
               <div key={s.id} className={`card p-3 ${!t.missing && t.total === best ? 'ring-2 ring-emerald-500' : ''}`}>
                 <div className="text-xs font-semibold" style={{ color: s.color }}>Todo en {s.name}</div>
-                <div className="text-lg font-bold tabular-nums">{clp(t.total)}</div>
-                <div className="text-[11px] text-stone-500">{t.missing ? `faltan ${t.missing}` : 'completo'}</div>
+                {t.missing === cmp.quotes.length ? (
+                  <>
+                    <div className="text-base font-bold text-stone-400">Sin datos</div>
+                    <div className="text-[11px] text-stone-500">usa los links por ingrediente</div>
+                  </>
+                ) : (
+                  <>
+                    <div className="text-lg font-bold tabular-nums">{clp(t.total)}</div>
+                    <div className="text-[11px] text-stone-500">{t.missing ? `faltan ${t.missing}` : 'completo'}</div>
+                  </>
+                )}
               </div>
             );
           })}
