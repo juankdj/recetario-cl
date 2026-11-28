@@ -47,5 +47,7 @@ src/pages/             Inicio, Ficha, Modo cocina, Editor, Listas, Despensa, Asi
 | Jumbo | `jumbo.cl/busqueda?ft=` (Next.js, payload RSC + JSON-LD) | precio, precio normal (oferta), precio por kg/L, unidad, granel, stock, foto, link |
 | Líder | `lider.cl/search?q=` (`__NEXT_DATA__`) | precio, precio anterior, precio por kg/L/un, granel, stock, foto, link |
 
+**Estado en producción (Vercel):** Jumbo funciona. Líder bloquea las consultas automáticas desde servidores en la nube (responde 444), así que en la app aparece "Sin datos" y un link directo a la búsqueda en lider.cl por cada ingrediente; tras un bloqueo no se reintenta por 6 horas. Decisión: se deja así, sin intentar evadir el bloqueo.
+
 Los endpoints VTEX clásicos de Jumbo (`/api/catalog_system/...`) ya no responden (404). Si un sitio cambia o bloquea, la app muestra el link directo de búsqueda en ese supermercado.
 Límites: caché local de 24 h, caché del servidor de 6 h, máximo 1 petición/segundo por supermercado y 2 simultáneas desde el celular.
