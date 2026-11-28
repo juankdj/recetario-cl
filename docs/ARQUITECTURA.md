@@ -116,3 +116,10 @@ Límites: caché en el dispositivo (24 h por defecto, botón "actualizar") + cac
 3. `envases = ceil(necesario / envase)`; costo real = envases × precio; costo proporcional = necesario × precio unitario.
 4. Granel (`soldByWeight`): costo real ≈ proporcional.
 5. Presupuesto por porción: económico < $1.500, medio $1.500–3.500, alto > $3.500.
+
+## 5. Sincronización (Supabase)
+- Tabla única `sync_docs (user_id, coll, id, data jsonb, deleted, updated_at, server_updated_at)` con RLS por usuario.
+- En el dispositivo, hooks de Dexie anotan cada cambio en la tabla local `changes`; las escrituras de datos de ejemplo y las bajadas de la nube no se anotan.
+- Ciclo: bajar lo nuevo desde el cursor `server_updated_at` → aplicar salvo que haya un cambio local más nuevo → subir pendientes con `sync_push`, que solo reemplaza si el entrante es igual o más nuevo.
+- Se sincroniza al abrir la app, al volver la conexión, 3 s después de cada cambio y cada 5 min.
+- Inicio de sesión sin contraseña: código por correo (OTP) o link mágico.

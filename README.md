@@ -27,7 +27,16 @@ Para probar desde el celular en la misma red Wi-Fi: `npm run dev` y abre `http:/
    supabase functions deploy super-search --no-verify-jwt
    ```
    Luego define `VITE_PRICE_API=https://TU-PROYECTO.supabase.co/functions/v1/super-search` al compilar, o pégala en *Ajustes → URL del servidor de precios*.
-**Base de datos (opcional, sincronización)**: `supabase db push` aplica `supabase/migrations/0001_init.sql`.
+## Sincronización entre dispositivos (Supabase)
+
+La app sigue funcionando sin conexión; si inicias sesión, cada cambio se sube a Supabase y se baja en tus otros dispositivos (gana el cambio más reciente).
+
+1. **SQL Editor** → pega `supabase/migrations/0001_init.sql` → *Run* (crea la tabla `sync_docs` con RLS y la función `sync_push`).
+2. **Authentication → URL Configuration**: *Site URL* = la dirección de la app en Vercel; agrégala también en *Redirect URLs*.
+3. **Authentication → Emails**: en las plantillas *Magic Link* y *Confirm signup* agrega `Tu código: {{ .Token }}` (así se puede entrar con código desde la app instalada).
+4. Configura `VITE_SUPABASE_URL` y `VITE_SUPABASE_ANON_KEY` (archivo `.env.production` o variables de entorno en Vercel). La *anon key* es pública; la seguridad la dan las políticas RLS.
+
+Qué se sincroniza: recetas (las de ejemplo solo si las modificas o borras), favoritos, notas, calificaciones, historial, etiquetas propias, despensa, productos preferidos y listas. La caché de precios no.
 
 ## Estructura
 

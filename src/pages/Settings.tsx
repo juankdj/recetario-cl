@@ -5,6 +5,7 @@ import { db, ensureSeed } from '../db.ts';
 import { useCustomTags, useTheme } from '../lib/hooks.ts';
 import { apiBase } from '../lib/prices.ts';
 import { PageHeader } from '../components/ui.tsx';
+import { AccountSync } from '../components/AccountSync.tsx';
 
 export function Settings() {
   const [theme, setTheme] = useTheme();
@@ -47,6 +48,7 @@ export function Settings() {
     <div>
       <PageHeader title="Ajustes" />
       <div className="space-y-6 px-4 pb-8">
+        <AccountSync />
         <section>
           <h2 className="label">Apariencia</h2>
           <div className="grid grid-cols-3 gap-2">
@@ -92,7 +94,7 @@ export function Settings() {
 
         <section className="card space-y-2 p-4">
           <h2 className="font-display font-bold">Respaldo</h2>
-          <p className="text-sm text-stone-500">Todo se guarda en este dispositivo. Exporta un respaldo para pasarlo a otro celular.</p>
+          <p className="text-sm text-stone-500">Descarga un archivo con todas tus recetas, notas y listas (útil aunque uses la sincronización).</p>
           <div className="flex flex-wrap gap-2">
             <button className="btn-soft" onClick={exportData}><Download size={16} />Exportar</button>
             <label className="btn-soft cursor-pointer"><Upload size={16} />Importar<input type="file" accept="application/json" className="sr-only" onChange={(e) => e.target.files?.[0] && importData(e.target.files[0])} /></label>

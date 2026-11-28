@@ -12,6 +12,7 @@
     "sync:edge": "rm -rf supabase/functions/_shared && mkdir -p supabase/functions/_shared && cp -r shared/supermarkets supabase/functions/_shared/"
   },
   "dependencies": {
+    "@supabase/supabase-js": "^2.45.4",
     "dexie": "^4.0.10",
     "dexie-react-hooks": "^1.1.7",
     "lucide-react": "^0.460.0",

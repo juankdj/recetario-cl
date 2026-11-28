@@ -1,89 +1,43 @@
--- Recetario CL: esquema para sincronizar entre dispositivos (opcional).
--- La app funciona local-first (IndexedDB); estas tablas replican ese modelo por usuario.
+-- Recetario CL: sincronización entre dispositivos.
+-- La app es local-first (IndexedDB). Cada registro local (receta, nota, despensa, lista...)
+-- se guarda aquí como un documento JSON por usuario. Conflictos: gana el cambio más reciente.
+-- Cómo aplicarlo: Supabase → SQL Editor → pegar este archivo → Run.
 
-create table public.recipes (
-  id uuid primary key,
-  user_id uuid not null references auth.users on delete cascade default auth.uid(),
-  name text not null,
-  description text,
-  image text,
-  servings int not null default 4,
-  prep_min int not null default 0,
-  cook_min int not null default 0,
-  difficulty text not null check (difficulty in ('facil','media','dificil')),
-  tags text[] not null default '{}',           -- "proteina:pollo", "estacion:invierno", "propia:<id>"
-  ingredients jsonb not null default '[]',     -- [{key,name,qty,unit,note,group}]
-  steps jsonb not null default '[]',           -- [{text,timerMin}]
-  source text,
-  created_at timestamptz not null default now(),
-  updated_at timestamptz not null default now()
+create table if not exists public.sync_docs (
+  user_id uuid not null default auth.uid() references auth.users on delete cascade,
+  coll text not null check (coll in ('recipes','userRecipes','customTags','pantry','preferred','lists')),
+  id text not null,
+  data jsonb,                                   -- null si fue eliminado
+  deleted boolean not null default false,
+  updated_at bigint not null,                   -- momento del cambio en el dispositivo (ms)
+  server_updated_at timestamptz not null default clock_timestamp(),  -- cursor para bajar cambios
+  primary key (user_id, coll, id)
 );
-create index on public.recipes using gin (tags);
+create index if not exists sync_docs_cursor on public.sync_docs (user_id, server_updated_at);
 
-create table public.user_recipe (
-  user_id uuid not null references auth.users on delete cascade default auth.uid(),
-  recipe_id uuid not null,
-  favorite boolean not null default false,
-  rating smallint check (rating between 0 and 5),
-  notes text,
-  cooked jsonb not null default '[]',           -- [{date, servings}]
-  primary key (user_id, recipe_id)
-);
+alter table public.sync_docs enable row level security;
+drop policy if exists "solo mis documentos" on public.sync_docs;
+create policy "solo mis documentos" on public.sync_docs
+  for all using (user_id = auth.uid()) with check (user_id = auth.uid());
 
-create table public.custom_tags (
-  id text primary key,
-  user_id uuid not null references auth.users on delete cascade default auth.uid(),
-  label text not null
-);
+-- Sube cambios: solo reemplaza si el cambio entrante es igual o más nuevo (last-write-wins).
+create or replace function public.sync_push(rows jsonb)
+returns void
+language sql
+security invoker
+set search_path = public
+as $$
+  insert into public.sync_docs as d (user_id, coll, id, data, deleted, updated_at, server_updated_at)
+  select auth.uid(), r->>'coll', r->>'id', r->'data', coalesce((r->>'deleted')::boolean, false),
+         (r->>'updated_at')::bigint, clock_timestamp()
+  from jsonb_array_elements(rows) r
+  on conflict (user_id, coll, id) do update
+    set data = excluded.data,
+        deleted = excluded.deleted,
+        updated_at = excluded.updated_at,
+        server_updated_at = clock_timestamp()
+    where d.updated_at <= excluded.updated_at;
+$$;
 
-create table public.pantry (
-  user_id uuid not null references auth.users on delete cascade default auth.uid(),
-  key text not null,
-  label text not null,
-  primary key (user_id, key)
-);
-
-create table public.preferred_products (
-  user_id uuid not null references auth.users on delete cascade default auth.uid(),
-  ingredient_key text not null,
-  store text not null,
-  product jsonb not null,                      -- Product normalizado
-  saved_at timestamptz not null default now(),
-  primary key (user_id, ingredient_key, store)
-);
-
-create table public.shopping_lists (
-  id uuid primary key,
-  user_id uuid not null references auth.users on delete cascade default auth.uid(),
-  name text not null,
-  recipes jsonb not null default '[]',         -- [{recipeId, servings}]
-  extras jsonb not null default '[]',
-  checked jsonb not null default '{}',
-  store_mode text not null default 'cheapest',
-  created_at timestamptz not null default now()
-);
-
--- Caché compartida de precios (la escribe solo la Edge Function con service role).
-create table public.price_cache (
-  store text not null,
-  term text not null,
-  products jsonb not null,
-  fetched_at timestamptz not null default now(),
-  error text,
-  primary key (store, term)
-);
-
-alter table public.recipes enable row level security;
-alter table public.user_recipe enable row level security;
-alter table public.custom_tags enable row level security;
-alter table public.pantry enable row level security;
-alter table public.preferred_products enable row level security;
-alter table public.shopping_lists enable row level security;
-alter table public.price_cache enable row level security;
-
-do $$ declare t text; begin
-  foreach t in array array['recipes','user_recipe','custom_tags','pantry','preferred_products','shopping_lists'] loop
-    execute format('create policy "own rows" on public.%I for all using (user_id = auth.uid()) with check (user_id = auth.uid())', t);
-  end loop;
-end $$;
-create policy "read prices" on public.price_cache for select using (true);
+revoke all on function public.sync_push(jsonb) from public, anon;
+grant execute on function public.sync_push(jsonb) to authenticated;
