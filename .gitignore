@@ -6,3 +6,4 @@ dev-dist
 supabase/.temp
 *.tar.gz
 *.tsbuildinfo
+.vercel
