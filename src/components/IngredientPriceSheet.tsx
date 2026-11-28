@@ -55,7 +55,7 @@ function StoreResults({ store, name, term, line, choose }: { store: StoreId; nam
       {entry?.error && (
         <div className="mb-2 flex items-start gap-2 rounded-xl bg-amber-50 p-3 text-sm text-amber-900 dark:bg-amber-900/20 dark:text-amber-200">
           <AlertTriangle size={16} className="mt-0.5 shrink-0" />
-          <div>No se pudo buscar automáticamente ({entry.error}). <a className="font-semibold underline" href={entry.fallbackUrl} target="_blank" rel="noreferrer">Buscar “{term}” en {name}</a></div>
+          <div>{entry.error}. <a className="font-semibold underline" href={entry.fallbackUrl} target="_blank" rel="noreferrer">Buscar “{term}” en {name}</a></div>
         </div>
       )}
       {loading && !entry && <div className="animate-pulse rounded-xl bg-stone-100 p-6 text-center text-sm text-stone-500 dark:bg-stone-800">Buscando en {name}…</div>}

@@ -12,6 +12,8 @@ export const FALLBACK_URL: Record<StoreId, (t: string) => string> = {
 
 /** Duración de la caché local antes de considerar un precio "antiguo". */
 export const CACHE_TTL_MS = 24 * 60 * 60 * 1000;
+/** Si un sitio falló o bloqueó, no se vuelve a consultar automáticamente antes de este plazo. */
+export const ERROR_TTL_MS = 6 * 60 * 60 * 1000;
 
 export function apiBase(): string {
   try {
@@ -46,7 +48,7 @@ export async function fetchPrices(store: StoreId, term: string, force = false): 
   const id = cacheId(store, term);
   if (!force) {
     const hit = await db.priceCache.get(id);
-    if (hit && !hit.error && Date.now() - hit.fetchedAt < CACHE_TTL_MS) return hit;
+    if (hit && Date.now() - hit.fetchedAt < (hit.error ? ERROR_TTL_MS : CACHE_TTL_MS)) return hit;
   }
   const running = inflight.get(id);
   if (running) return running;

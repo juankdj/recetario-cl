@@ -21,6 +21,7 @@ export const lider: StoreAdapter = {
         accept: 'text/html',
       },
     });
+    if ([403, 429, 444].includes(res.status)) throw new Error('Líder no permite consultas automáticas desde este servidor');
     if (!res.ok) throw new Error(`Líder respondió ${res.status}`);
     return parseLiderHtml(await res.text());
   },
