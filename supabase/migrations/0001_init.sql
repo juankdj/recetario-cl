@@ -15,6 +15,10 @@ create table if not exists public.sync_docs (
 );
 create index if not exists sync_docs_cursor on public.sync_docs (user_id, server_updated_at);
 
+-- Proyectos nuevos de Supabase no dan permisos por defecto: solo usuarios con sesión (cada uno ve lo suyo por RLS).
+revoke all on public.sync_docs from anon;
+grant select, insert, update, delete on public.sync_docs to authenticated;
+
 alter table public.sync_docs enable row level security;
 drop policy if exists "solo mis documentos" on public.sync_docs;
 create policy "solo mis documentos" on public.sync_docs
