@@ -38,10 +38,21 @@ La app sigue funcionando sin conexión; si inicias sesión, cada cambio se sube 
 
 Qué se sincroniza: recetas (las de ejemplo solo si las modificas o borras), favoritos, notas, calificaciones, historial, etiquetas propias, despensa, productos preferidos y listas. La caché de precios no.
 
+## Asistente con IA (Claude)
+
+Función `api/ai.ts` (Vercel, Node, máx. 60 s) con el modelo Claude Opus 5.5 y salidas estructuradas (zod). Tareas: importar receta (link / texto / foto), clasificar etiquetas, sustitutos y menú semanal (elige entre tus recetas y crea la lista de compras).
+
+- Solo responde a usuarios con sesión de Supabase (verifica el token en `/auth/v1/user`).
+- Variables de entorno en Vercel: `ANTHROPIC_API_KEY` (obligatoria) y `AI_ALLOWED_EMAILS` (recomendada: tu correo; separa varios con comas).
+- Fallback ante rechazos: `fallbacks: "default"` (beta `server-side-fallback-2026-07-01`).
+- Los links se leen en el servidor (prefiere el JSON-LD `Recipe` de la página; no abre direcciones internas).
+
 ## Estructura
 
 ```
 shared/supermarkets/   adaptadores Jumbo/Líder (sin dependencias, corren en Node y Deno)
+shared/ai/             tareas de IA (prompts, esquemas) y endpoint
+api/                   funciones de Vercel: super-search (precios) y ai
 supabase/              Edge Function + migración SQL
 src/domain/            etiquetas, ingredientes (normalización, precios referenciales), unidades, recetas
 src/data/seed.ts       33 recetas iniciales

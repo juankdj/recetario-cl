@@ -1,6 +1,7 @@
 import { useEffect, useState } from 'react';
 import { useNavigate, useParams } from 'react-router-dom';
-import { Camera, Plus, Trash2, Wand2, ArrowUp, ArrowDown, ClipboardPaste } from 'lucide-react';
+import { Camera, Plus, Trash2, Wand2, ArrowUp, ArrowDown, ClipboardPaste, Sparkles, Loader2 } from 'lucide-react';
+import { callAi, recipeForAi } from '../lib/ai.ts';
 import { db, uid } from '../db.ts';
 import type { Recipe, RecipeIngredient, Step, Unit } from '../domain/types.ts';
 import { DIMENSIONS } from '../domain/tags.ts';
@@ -28,6 +29,8 @@ export function RecipeEdit() {
   const [paste, setPaste] = useState(false);
   const [pasteText, setPasteText] = useState('');
   const [newTag, setNewTag] = useState('');
+  const [aiBusy, setAiBusy] = useState(false);
+  const [aiMsg, setAiMsg] = useState<string>();
 
   useEffect(() => {
     if (id) db.recipes.get(id).then((x) => setR(x ?? EMPTY));
@@ -71,6 +74,22 @@ export function RecipeEdit() {
     const s = suggestTags(r);
     const dimsWithManual = new Set(r.tags.map((t) => t.split(':')[0]));
     up({ tags: [...new Set([...r.tags, ...s.filter((t) => !dimsWithManual.has(t.split(':')[0]) || t.startsWith('dieta:') || t.startsWith('metodo:'))])] });
+  };
+
+  const aiTag = async () => {
+    if (!r.name.trim() || !r.ingredients.some((i) => i.name.trim())) return setAiMsg('Primero escribe el nombre y los ingredientes.');
+    setAiBusy(true);
+    setAiMsg(undefined);
+    try {
+      const res = await callAi<{ tags: string[] }>('classify', recipeForAi(r));
+      const custom = r.tags.filter((t) => t.startsWith('propia:'));
+      setR((cur) => (cur ? { ...cur, tags: [...new Set([...custom, ...res.tags])] } : cur));
+      setAiMsg(`Listo: ${res.tags.length} etiquetas sugeridas. Revísalas abajo.`);
+    } catch (e) {
+      setAiMsg((e as Error).message);
+    } finally {
+      setAiBusy(false);
+    }
   };
 
   const addCustomTag = async () => {
@@ -172,8 +191,12 @@ export function RecipeEdit() {
         <section>
           <div className="mb-2 flex items-center justify-between">
             <h2 className="font-display text-lg font-bold">Etiquetas</h2>
-            <button className="btn-soft !py-1.5" onClick={autoTag}><Wand2 size={16} />Clasificar automático</button>
+            <div className="flex gap-1.5">
+              <button className="btn-ghost !px-2 !py-1.5" onClick={autoTag} title="Por reglas, sin conexión"><Wand2 size={16} />Reglas</button>
+              <button className="btn-soft !py-1.5" onClick={aiTag} disabled={aiBusy}>{aiBusy ? <Loader2 size={16} className="animate-spin" /> : <Sparkles size={16} />}Clasificar con IA</button>
+            </div>
           </div>
+          {aiMsg && <p className="mb-2 text-sm text-stone-600 dark:text-stone-300">{aiMsg}</p>}
           {DIMENSIONS.filter((d) => !d.computed && (!d.onlyDessert || isDessert)).map((d) => (
             <div key={d.id} className="mb-3">
               <h3 className="label">{d.label}</h3>

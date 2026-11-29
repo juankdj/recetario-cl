@@ -1,13 +1,14 @@
 import { createClient, type SupabaseClient } from '@supabase/supabase-js';
 import type { Remote, RemoteDoc, RemoteRow } from './engine.ts';
+import { SUPABASE_PUBLISHABLE_KEY, SUPABASE_URL as DEFAULT_URL } from '../../shared/publicConfig.ts';
 
 /**
  * Datos públicos del proyecto Supabase (la "anon key" está hecha para ir en la app;
  * la seguridad la dan las políticas RLS de la tabla). Se pueden sobrescribir con
- * las variables de entorno VITE_SUPABASE_URL y VITE_SUPABASE_ANON_KEY.
+ * las variables de entorno VITE_SUPABASE_URL y VITE_SUPABASE_ANON_KEY (valores por defecto en shared/publicConfig.ts).
  */
-const SUPABASE_URL = (import.meta.env.VITE_SUPABASE_URL as string | undefined) || '';
-const SUPABASE_ANON_KEY = (import.meta.env.VITE_SUPABASE_ANON_KEY as string | undefined) || '';
+const SUPABASE_URL = (import.meta.env.VITE_SUPABASE_URL as string | undefined) || DEFAULT_URL;
+const SUPABASE_ANON_KEY = (import.meta.env.VITE_SUPABASE_ANON_KEY as string | undefined) || SUPABASE_PUBLISHABLE_KEY;
 
 export const supabaseConfigured = !!(SUPABASE_URL && SUPABASE_ANON_KEY);
 
