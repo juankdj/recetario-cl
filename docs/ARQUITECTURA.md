@@ -122,4 +122,4 @@ Límites: caché en el dispositivo (24 h por defecto, botón "actualizar") + cac
 - En el dispositivo, hooks de Dexie anotan cada cambio en la tabla local `changes`; las escrituras de datos de ejemplo y las bajadas de la nube no se anotan.
 - Ciclo: bajar lo nuevo desde el cursor `server_updated_at` → aplicar salvo que haya un cambio local más nuevo → subir pendientes con `sync_push`, que solo reemplaza si el entrante es igual o más nuevo.
 - Se sincroniza al abrir la app, al volver la conexión, 3 s después de cada cambio y cada 5 min.
-- Inicio de sesión sin contraseña: código por correo (OTP) o link mágico.
+- Inicio de sesión con correo + contraseña (confirmación de cuenta y recuperación por correo con las plantillas por defecto de Supabase).

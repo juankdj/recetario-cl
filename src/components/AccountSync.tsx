@@ -1,20 +1,30 @@
 import { useState } from 'react';
-import { Cloud, CloudOff, RefreshCw, LogOut, Mail, AlertTriangle } from 'lucide-react';
-import { sendLoginCode, signOut, syncNow, useSyncState, verifyLoginCode } from '../sync/manager.ts';
+import { Cloud, CloudOff, RefreshCw, LogOut, AlertTriangle, Eye, EyeOff } from 'lucide-react';
+import { sendPasswordReset, setNewPassword, signIn, signOut, signUp, syncNow, useSyncState } from '../sync/manager.ts';
 import { ago } from '../lib/prices.ts';
+
+type Mode = 'entrar' | 'crear' | 'olvide';
 
 export function AccountSync() {
   const s = useSyncState();
+  const [mode, setMode] = useState<Mode>('entrar');
   const [email, setEmail] = useState('');
-  const [code, setCode] = useState('');
-  const [step, setStep] = useState<'email' | 'code'>('email');
+  const [password, setPassword] = useState('');
+  const [show, setShow] = useState(false);
   const [busy, setBusy] = useState(false);
-  const [msg, setMsg] = useState<string>();
+  const [msg, setMsg] = useState<{ ok: boolean; text: string }>();
 
-  const run = async (fn: () => Promise<void>) => {
+  const run = async (fn: () => Promise<string | void>) => {
     setBusy(true);
     setMsg(undefined);
-    try { await fn(); } catch (e) { setMsg((e as Error).message); } finally { setBusy(false); }
+    try {
+      const ok = await fn();
+      if (ok) setMsg({ ok: true, text: ok });
+    } catch (e) {
+      setMsg({ ok: false, text: (e as Error).message });
+    } finally {
+      setBusy(false);
+    }
   };
 
   if (!s.configured) {
@@ -22,6 +32,30 @@ export function AccountSync() {
       <section className="card space-y-1 p-4">
         <h2 className="flex items-center gap-2 font-display font-bold"><CloudOff size={18} />Sincronización</h2>
         <p className="text-sm text-stone-500">No está configurada en esta versión de la app. Tus datos se guardan solo en este dispositivo.</p>
+      </section>
+    );
+  }
+
+  const passwordInput = (label: string, autoComplete: string) => (
+    <div className="relative">
+      <input className="input !pr-11" type={show ? 'text' : 'password'} required minLength={6} autoComplete={autoComplete}
+        placeholder={label} value={password} onChange={(e) => setPassword(e.target.value)} aria-label={label} />
+      <button type="button" className="absolute right-2 top-1/2 -translate-y-1/2 p-1.5 text-stone-500" onClick={() => setShow(!show)} aria-label={show ? 'Ocultar contraseña' : 'Mostrar contraseña'}>
+        {show ? <EyeOff size={18} /> : <Eye size={18} />}
+      </button>
+    </div>
+  );
+  const feedback = msg && <p className={`text-sm ${msg.ok ? 'text-emerald-700 dark:text-emerald-400' : 'text-rose-600'}`}>{msg.text}</p>;
+
+  if (s.email && s.recovering) {
+    return (
+      <section className="card space-y-3 p-4">
+        <h2 className="font-display font-bold">Elige una contraseña nueva</h2>
+        <form className="space-y-2" onSubmit={(e) => { e.preventDefault(); run(async () => { await setNewPassword(password); setPassword(''); return 'Contraseña actualizada'; }); }}>
+          {passwordInput('Contraseña nueva (mín. 6 caracteres)', 'new-password')}
+          <button className="btn-primary w-full" disabled={busy}>Guardar contraseña</button>
+        </form>
+        {feedback}
       </section>
     );
   }
@@ -57,23 +91,33 @@ export function AccountSync() {
   return (
     <section className="card space-y-3 p-4">
       <h2 className="flex items-center gap-2 font-display font-bold"><Cloud size={18} />Respaldo en la nube</h2>
-      <p className="text-sm text-stone-500">Inicia sesión con tu correo para respaldar tus recetas y usarlas en otros dispositivos. No necesitas contraseña: te enviamos un código.</p>
-      {step === 'email' ? (
-        <form className="flex gap-2" onSubmit={(e) => { e.preventDefault(); run(async () => { await sendLoginCode(email.trim()); setStep('code'); }); }}>
-          <input className="input" type="email" required autoComplete="email" placeholder="tu@correo.cl" value={email} onChange={(e) => setEmail(e.target.value)} aria-label="Correo" />
-          <button className="btn-primary" disabled={busy}><Mail size={16} />Enviar</button>
-        </form>
-      ) : (
-        <form className="space-y-2" onSubmit={(e) => { e.preventDefault(); run(() => verifyLoginCode(email.trim(), code)); }}>
-          <p className="text-sm">Te enviamos un correo a <b>{email}</b>. Escribe el código que trae (o toca el link del correo en este mismo dispositivo).</p>
-          <div className="flex gap-2">
-            <input className="input text-center text-lg tracking-[0.3em]" inputMode="numeric" autoComplete="one-time-code" maxLength={10} placeholder="123456" value={code} onChange={(e) => setCode(e.target.value.replace(/\D/g, ''))} aria-label="Código" />
-            <button className="btn-primary" disabled={busy || code.length < 6}>Entrar</button>
-          </div>
-          <button type="button" className="text-sm text-brand-700 dark:text-brand-400" onClick={() => { setStep('email'); setCode(''); }}>Cambiar correo</button>
-        </form>
+      <p className="text-sm text-stone-500">Crea una cuenta para respaldar tus recetas y usarlas en tus otros dispositivos.</p>
+      {mode !== 'olvide' && (
+        <div className="grid grid-cols-2 rounded-xl bg-stone-200/60 p-1 text-sm font-semibold dark:bg-stone-800">
+          {(['entrar', 'crear'] as const).map((m) => (
+            <button key={m} type="button" onClick={() => { setMode(m); setMsg(undefined); }} className={`rounded-lg py-2 ${mode === m ? 'bg-white shadow-sm dark:bg-stone-950' : 'text-stone-500'}`}>
+              {m === 'entrar' ? 'Entrar' : 'Crear cuenta'}
+            </button>
+          ))}
+        </div>
       )}
-      {msg && <p className="text-sm text-rose-600">{msg}</p>}
+      <form className="space-y-2" onSubmit={(e) => {
+        e.preventDefault();
+        const em = email.trim();
+        if (mode === 'entrar') run(() => signIn(em, password));
+        else if (mode === 'crear') run(async () => (await signUp(em, password)) ? `Te enviamos un correo a ${em}. Abre el link para confirmar tu cuenta y luego vuelve aquí y toca «Entrar».` : undefined);
+        else run(async () => { await sendPasswordReset(em); return `Si existe una cuenta con ${em}, te llegará un correo con un link para elegir una contraseña nueva.`; });
+      }}>
+        <input className="input" type="email" required autoComplete="email" placeholder="tu@correo.cl" value={email} onChange={(e) => setEmail(e.target.value)} aria-label="Correo" />
+        {mode !== 'olvide' && passwordInput(mode === 'crear' ? 'Contraseña (mín. 6 caracteres)' : 'Contraseña', mode === 'crear' ? 'new-password' : 'current-password')}
+        <button className="btn-primary w-full" disabled={busy}>
+          {busy ? 'Un momento…' : mode === 'entrar' ? 'Entrar' : mode === 'crear' ? 'Crear cuenta' : 'Enviar link'}
+        </button>
+      </form>
+      {feedback}
+      <button type="button" className="text-sm text-brand-700 dark:text-brand-400" onClick={() => { setMode(mode === 'olvide' ? 'entrar' : 'olvide'); setMsg(undefined); }}>
+        {mode === 'olvide' ? 'Volver' : 'Olvidé mi contraseña'}
+      </button>
     </section>
   );
 }

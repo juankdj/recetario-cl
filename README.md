@@ -33,7 +33,7 @@ La app sigue funcionando sin conexión; si inicias sesión, cada cambio se sube 
 
 1. **SQL Editor** → pega `supabase/migrations/0001_init.sql` → *Run* (crea la tabla `sync_docs` con RLS y la función `sync_push`).
 2. **Authentication → URL Configuration**: *Site URL* = la dirección de la app en Vercel; agrégala también en *Redirect URLs*.
-3. **Authentication → Emails**: en las plantillas *Magic Link* y *Confirm signup* agrega `Tu código: {{ .Token }}` (así se puede entrar con código desde la app instalada).
+3. Inicio de sesión: correo + contraseña (no requiere editar plantillas de correo). Supabase envía el correo de confirmación de cuenta y el de recuperación de contraseña con sus plantillas por defecto.
 4. Configura `VITE_SUPABASE_URL` y `VITE_SUPABASE_ANON_KEY` (archivo `.env.production` o variables de entorno en Vercel). La *anon key* es pública; la seguridad la dan las políticas RLS.
 
 Qué se sincroniza: recetas (las de ejemplo solo si las modificas o borras), favoritos, notas, calificaciones, historial, etiquetas propias, despensa, productos preferidos y listas. La caché de precios no.
